@@ -148,5 +148,113 @@ def get_all_students():
     return students
 
 
+def get_student_by_id(student_id):
+    """Get student by ID"""
+    conn = get_db_connection()
+    student = conn.execute(
+        'SELECT * FROM students WHERE id = ?', (student_id,)
+    ).fetchone()
+    conn.close()
+    return student
+
+
+def update_student(student_id, name=None, roll_no=None, iris_template=None):
+    """Update student information"""
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        
+        # Get current student data
+        current_student = get_student_by_id(student_id)
+        if not current_student:
+            return False, "Student not found"
+        
+        # Use existing values if new ones are not provided
+        new_name = name if name is not None else current_student['name']
+        new_roll_no = roll_no if roll_no is not None else current_student['roll_no']
+        new_iris_template = iris_template if iris_template is not None else current_student['iris_template']
+        
+        cursor.execute(
+            'UPDATE students SET name = ?, roll_no = ?, iris_template = ? WHERE id = ?',
+            (new_name, new_roll_no, new_iris_template, student_id)
+        )
+        conn.commit()
+        
+        if cursor.rowcount > 0:
+            return True, "Student updated successfully"
+        else:
+            return False, "Student not found"
+            
+    except sqlite3.IntegrityError:
+        return False, "Roll number already exists"
+    finally:
+        conn.close()
+
+
+def delete_student(student_id):
+    """Delete a student and their attendance records"""
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        
+        # Check if student exists
+        student = get_student_by_id(student_id)
+        if not student:
+            return False, "Student not found"
+        
+        # Delete attendance records first (due to foreign key constraint)
+        cursor.execute('DELETE FROM attendance WHERE student_id = ?', (student_id,))
+        
+        # Delete the student
+        cursor.execute('DELETE FROM students WHERE id = ?', (student_id,))
+        
+        conn.commit()
+        
+        if cursor.rowcount > 0:
+            return True, f"Student {student['name']} and all attendance records deleted successfully"
+        else:
+            return False, "Failed to delete student"
+            
+    except Exception as e:
+        return False, f"Error deleting student: {str(e)}"
+    finally:
+        conn.close()
+
+
+def get_student_stats(student_id):
+    """Get statistics for a specific student"""
+    conn = get_db_connection()
+    try:
+        # Get total attendance count
+        total_attendance = conn.execute(
+            'SELECT COUNT(*) as count FROM attendance WHERE student_id = ?', 
+            (student_id,)
+        ).fetchone()['count']
+        
+        # Get first attendance date
+        first_attendance = conn.execute('''
+            SELECT MIN(date) as first_date FROM attendance WHERE student_id = ?
+        ''', (student_id,)).fetchone()['first_date']
+        
+        # Get last attendance date
+        last_attendance = conn.execute('''
+            SELECT MAX(date) as last_date FROM attendance WHERE student_id = ?
+        ''', (student_id,)).fetchone()['last_date']
+        
+        return {
+            'total_attendance': total_attendance,
+            'first_attendance': first_attendance,
+            'last_attendance': last_attendance
+        }
+    except Exception:
+        return {
+            'total_attendance': 0,
+            'first_attendance': None,
+            'last_attendance': None
+        }
+    finally:
+        conn.close()
+
+
 if __name__ == '__main__':
     init_database()

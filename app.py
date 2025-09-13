@@ -14,7 +14,8 @@ from database import (
     init_database, add_student, get_student_by_roll_no, 
     get_student_by_iris_template, mark_attendance, 
     get_attendance_by_date, get_all_students,
-    get_student_attendance_history
+    get_student_attendance_history, get_student_by_id,
+    update_student, delete_student, get_student_stats
 )
 from biometric_utils import (
     process_enrollment_image, process_verification_image,
@@ -224,6 +225,91 @@ def students():
     except Exception as e:
         flash(f'Error loading students: {str(e)}', 'error')
         return render_template('students.html', students=[])
+
+
+@app.route('/edit-student/<int:student_id>', methods=['GET', 'POST'])
+def edit_student(student_id):
+    """Edit student information"""
+    student = get_student_by_id(student_id)
+    if not student:
+        flash('Student not found.', 'error')
+        return redirect(url_for('students'))
+    
+    if request.method == 'GET':
+        return render_template('edit_student.html', student=student)
+    
+    # Handle POST request
+    name = request.form.get('name', '').strip()
+    roll_no = request.form.get('roll_no', '').strip()
+    update_iris = request.form.get('update_iris') == 'on'
+    
+    # Validate input
+    if not name or not roll_no:
+        flash('Please fill in all required fields.', 'error')
+        return render_template('edit_student.html', student=student)
+    
+    iris_template = None
+    
+    # Handle iris image update if requested
+    if update_iris:
+        if 'iris_image' not in request.files:
+            flash('Please upload an iris image to update biometric data.', 'error')
+            return render_template('edit_student.html', student=student)
+        
+        file = request.files['iris_image']
+        if file.filename == '':
+            flash('Please select an iris image file.', 'error')
+            return render_template('edit_student.html', student=student)
+        
+        if not allowed_file(file.filename):
+            flash('Invalid file type. Please upload PNG, JPG, JPEG, BMP, or TIFF images only.', 'error')
+            return render_template('edit_student.html', student=student)
+        
+        # Process the new iris image
+        result = process_enrollment_image(file)
+        if not result['success']:
+            flash(f'Image processing error: {result["error"]}', 'error')
+            return render_template('edit_student.html', student=student)
+        
+        iris_template = result['iris_template']
+        
+        # Check if this iris template already exists for another student
+        existing_iris = get_student_by_iris_template(iris_template)
+        if existing_iris and existing_iris['id'] != student_id:
+            flash('This iris pattern is already registered with another student.', 'error')
+            return render_template('edit_student.html', student=student)
+    
+    try:
+        # Update student
+        success, message = update_student(student_id, name, roll_no, iris_template)
+        
+        if success:
+            flash(f'Student {name} updated successfully!', 'success')
+            return redirect(url_for('students'))
+        else:
+            flash(f'Update failed: {message}', 'error')
+            return render_template('edit_student.html', student=student)
+            
+    except Exception as e:
+        flash(f'An error occurred while updating student: {str(e)}', 'error')
+        return render_template('edit_student.html', student=student)
+
+
+@app.route('/delete-student/<int:student_id>', methods=['POST'])
+def delete_student_route(student_id):
+    """Delete a student"""
+    try:
+        success, message = delete_student(student_id)
+        
+        if success:
+            flash(message, 'success')
+        else:
+            flash(message, 'error')
+            
+    except Exception as e:
+        flash(f'An error occurred while deleting student: {str(e)}', 'error')
+    
+    return redirect(url_for('students'))
 
 
 @app.route('/api/student/<int:student_id>/attendance')

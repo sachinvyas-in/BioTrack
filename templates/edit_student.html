@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Student - BioAttend{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0">
+                    <i class="fas fa-edit"></i> Edit Student Information
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>Current Student:</strong> {{ student.name }} (Roll No: {{ student.roll_no }})
+                </div>
+
+                <form method="POST" enctype="multipart/form-data" id="editForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="name" class="form-label">
+                                    <i class="fas fa-user"></i> Full Name *
+                                </label>
+                                <input type="text" class="form-control" id="name" name="name" 
+                                       required maxlength="100" value="{{ student.name }}"
+                                       placeholder="Enter student's full name">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="roll_no" class="form-label">
+                                    <i class="fas fa-id-card"></i> Roll Number *
+                                </label>
+                                <input type="text" class="form-control" id="roll_no" name="roll_no" 
+                                       required maxlength="20" value="{{ student.roll_no }}"
+                                       placeholder="Enter roll number">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Biometric Update Option -->
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="update_iris" name="update_iris">
+                            <label class="form-check-label" for="update_iris">
+                                <i class="fas fa-eye"></i> Update Iris Biometric Data
+                            </label>
+                        </div>
+                        <div class="form-text">
+                            Check this box if you want to update the student's iris template with a new image.
+                        </div>
+                    </div>
+
+                    <!-- Iris Image Upload (Hidden by default) -->
+                    <div class="mb-3" id="irisUploadSection" style="display: none;">
+                        <label for="iris_image" class="form-label">
+                            <i class="fas fa-eye"></i> New Iris Image *
+                        </label>
+                        <input type="file" class="form-control" id="iris_image" name="iris_image" accept="image/*">
+                        <div class="form-text">
+                            Upload a new iris image to replace the current biometric template. 
+                            Supported formats: PNG, JPG, JPEG, BMP, TIFF (Max: 16MB)
+                        </div>
+                    </div>
+
+                    <!-- Image Preview -->
+                    <div class="mb-3" id="imagePreview" style="display: none;">
+                        <label class="form-label">New Image Preview:</label>
+                        <div class="border rounded p-2">
+                            <img id="previewImg" src="" alt="Preview" class="img-fluid" style="max-height: 200px;">
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Important:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Only update biometric data if absolutely necessary</li>
+                            <li>Student will need to use the new image for future attendance</li>
+                            <li>Old biometric data will be permanently replaced</li>
+                        </ul>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('students') }}" class="btn btn-secondary me-md-2">
+                            <i class="fas fa-arrow-left"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-warning" id="updateBtn">
+                            <i class="fas fa-save"></i> Update Student
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> Student Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <p><strong>Student ID:</strong> {{ student.id }}</p>
+                        <p><strong>Name:</strong> {{ student.name }}</p>
+                        <p><strong>Roll Number:</strong> {{ student.roll_no }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <p><strong>Enrolled Date:</strong> {{ student.created_at.split(' ')[0] if student.created_at else 'N/A' }}</p>
+                        <p><strong>Biometric Status:</strong> <span class="badge bg-success">Active</span></p>
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-info btn-sm" onclick="viewAttendance({{ student.id }}, '{{ student.name }}')">
+                            <i class="fas fa-chart-bar"></i> View Attendance History
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Attendance Modal -->
+<div class="modal fade" id="attendanceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-chart-line"></i> Attendance History
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="attendanceContent">
+                    <div class="text-center">
+                        <i class="fas fa-spinner fa-spin fa-2x"></i>
+                        <p>Loading attendance data...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Toggle iris upload section
+document.getElementById('update_iris').addEventListener('change', function(e) {
+    const section = document.getElementById('irisUploadSection');
+    const irisImage = document.getElementById('iris_image');
+    
+    if (e.target.checked) {
+        section.style.display = 'block';
+        irisImage.setAttribute('required', 'required');
+    } else {
+        section.style.display = 'none';
+        irisImage.removeAttribute('required');
+        irisImage.value = '';
+        document.getElementById('imagePreview').style.display = 'none';
+    }
+});
+
+// Image preview functionality
+document.getElementById('iris_image').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    const preview = document.getElementById('imagePreview');
+    const previewImg = document.getElementById('previewImg');
+    
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            previewImg.src = e.target.result;
+            preview.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    } else {
+        preview.style.display = 'none';
+    }
+});
+
+// Form validation and submission
+document.getElementById('editForm').addEventListener('submit', function(e) {
+    const updateBtn = document.getElementById('updateBtn');
+    const updateIris = document.getElementById('update_iris').checked;
+    const irisImage = document.getElementById('iris_image');
+    
+    // Validate iris image if updating biometric data
+    if (updateIris && !irisImage.files[0]) {
+        e.preventDefault();
+        alert('Please select an iris image to update biometric data.');
+        return;
+    }
+    
+    updateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+    updateBtn.disabled = true;
+});
+
+// Attendance viewing function (reused from students.html)
+function viewAttendance(studentId, studentName) {
+    const modal = new bootstrap.Modal(document.getElementById('attendanceModal'));
+    const content = document.getElementById('attendanceContent');
+    
+    // Reset content
+    content.innerHTML = `
+        <div class="text-center">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p>Loading attendance data for ${studentName}...</p>
+        </div>
+    `;
+    
+    modal.show();
+    
+    // Fetch attendance data
+    fetch(`/api/student/${studentId}/attendance`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                let html = `<h6>Attendance History for ${studentName}</h6>`;
+                
+                if (data.attendance.length > 0) {
+                    html += `
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    data.attendance.forEach(record => {
+                        html += `
+                            <tr>
+                                <td>${record.date}</td>
+                                <td><span class="badge bg-success">${record.status}</span></td>
+                                <td>${record.timestamp ? record.timestamp.split(' ')[1] : 'N/A'}</td>
+                            </tr>
+                        `;
+                    });
+                    
+                    html += `
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="text-center py-3">
+                            <i class="fas fa-calendar-times fa-2x text-muted"></i>
+                            <p class="text-muted mt-2">No attendance records found</p>
+                        </div>
+                    `;
+                }
+                
+                content.innerHTML = html;
+            } else {
+                content.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Error loading attendance data: ${data.error}
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            content.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    Error: ${error.message}
+                </div>
+            `;
+        });
+}
+</script>
+{% endblock %}

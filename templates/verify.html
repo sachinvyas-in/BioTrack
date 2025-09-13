@@ -114,29 +114,41 @@
 
 {% block scripts %}
 <script>
-// Image preview functionality
-document.getElementById('iris_image').addEventListener('change', function(e) {
-    const file = e.target.files[0];
-    const preview = document.getElementById('imagePreview');
-    const previewImg = document.getElementById('previewImg');
+// Only run scripts if the form exists (not in verified state)
+document.addEventListener('DOMContentLoaded', function() {
+    const irisImageInput = document.getElementById('iris_image');
+    const verificationForm = document.getElementById('verificationForm');
     
-    if (file) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            previewImg.src = e.target.result;
-            preview.style.display = 'block';
-        };
-        reader.readAsDataURL(file);
-    } else {
-        preview.style.display = 'none';
+    if (irisImageInput) {
+        // Image preview functionality
+        irisImageInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const preview = document.getElementById('imagePreview');
+            const previewImg = document.getElementById('previewImg');
+            
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImg.src = e.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                preview.style.display = 'none';
+            }
+        });
     }
-});
-
-// Form submission with loading state
-document.getElementById('verificationForm').addEventListener('submit', function(e) {
-    const verifyBtn = document.getElementById('verifyBtn');
-    verifyBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying...';
-    verifyBtn.disabled = true;
+    
+    if (verificationForm) {
+        // Form submission with loading state
+        verificationForm.addEventListener('submit', function(e) {
+            const verifyBtn = document.getElementById('verifyBtn');
+            if (verifyBtn) {
+                verifyBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying...';
+                verifyBtn.disabled = true;
+            }
+        });
+    }
 });
 </script>
 {% endblock %}
