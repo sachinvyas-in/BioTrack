@@ -23,12 +23,13 @@ from biometric_utils import (
 
 # Initialize Flask app
 app = Flask(__name__)
-app.secret_key = 'bioattend_secret_key_2024'  # Change this in production
+app.secret_key = os.environ.get('SECRET_KEY', 'bioattend_secret_key_2024_dev')
 
 # Configuration
 UPLOAD_FOLDER = 'uploads'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'bmp', 'tiff'}
 MAX_FILE_SIZE = 16 * 1024 * 1024  # 16MB
+app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE  # Enforce upload size limit
 
 # Create upload directory if it doesn't exist
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
