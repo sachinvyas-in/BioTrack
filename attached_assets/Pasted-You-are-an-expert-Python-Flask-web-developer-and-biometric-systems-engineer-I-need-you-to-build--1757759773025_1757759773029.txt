@@ -1,0 +1,62 @@
+You are an expert Python Flask web developer and biometric systems engineer.  
+I need you to build a **college project** called:  
+**BioAttend: Biometric Smart Attendance System (Simulated Iris Scanner)**  
+
+### Project Requirements:  
+1. **Simulation Instead of Real Hardware**  
+   - Use a simulated iris scanner (dummy method).  
+   - During enrollment: Student uploads an iris image (or dummy image).  
+   - Store a **hashed template** of the iris (use hashing to simulate feature extraction).  
+   - During verification: Student uploads iris image again → system compares hash with stored hash → if match, attendance is marked.  
+
+2. **Backend**  
+   - Use **Python Flask** as backend.  
+   - Handle student enrollment, verification, and attendance logging.  
+
+3. **Database**  
+   - Use **SQLite** (built-in, free).  
+   - Tables needed:  
+     - `students (id, name, roll_no, iris_template)`  
+     - `attendance (id, student_id, date, status)`  
+
+4. **Frontend**  
+   - Use simple **HTML/CSS/JS** templates with Flask.  
+   - Pages needed:  
+     - **Enrollment Page** → enter name, roll_no, upload iris image.  
+     - **Verification Page** → upload iris image to mark attendance.  
+     - **Reports Page** → show daily/monthly attendance.  
+
+5. **Core Modules**  
+   - Biometric Capture (simulate with image upload).  
+   - Template Generation (convert uploaded image → hash string).  
+   - Matching Module (compare uploaded image hash with stored hash).  
+   - Enrollment Module (register student with iris template).  
+   - Attendance Logging Module (mark attendance in DB).  
+   - Web Interface Module (HTML pages served by Flask).  
+
+6. **Functional Requirements**  
+   - Securely store hashed iris templates (not raw images).  
+   - Automatically mark attendance on successful verification.  
+   - Instructor can view attendance reports.  
+
+7. **Non-Functional Requirements**  
+   - Accuracy: Matching based on image hash.  
+   - Privacy: No raw images stored, only hashes.  
+   - Usability: Easy student enrollment & verification process.  
+
+8. **Testing Plan**  
+   - Enroll multiple students.  
+   - Verify with enrolled vs. non-enrolled images.  
+   - Test false acceptance/rejection by uploading different images.  
+   - Generate attendance reports for testing.  
+
+### Deliverables Required:  
+- A working **Flask project** with:  
+  - `app.py` (Flask routes & logic)  
+  - `templates/` (HTML pages)  
+  - `static/` (CSS/JS if needed)  
+  - `attendance.db` (SQLite database)  
+- Code must run on **Replit free plan**.  
+- Provide clear instructions (README or comments) to run and test the system.  
+
+Now, generate the **full project code** step by step (Flask app, database schema, HTML templates) so I can copy and run directly on Replit.  
