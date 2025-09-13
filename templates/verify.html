@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Mark Attendance - BioAttend{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-fingerprint"></i> Mark Attendance
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if verified and student %}
+                    <!-- Success Message -->
+                    <div class="alert alert-success text-center">
+                        <i class="fas fa-check-circle fa-3x mb-3"></i>
+                        <h5>Verification Successful!</h5>
+                        <p class="mb-2"><strong>Student:</strong> {{ student.name }}</p>
+                        <p class="mb-0"><strong>Roll Number:</strong> {{ student.roll_no }}</p>
+                    </div>
+                    
+                    <div class="text-center">
+                        <a href="{{ url_for('verify') }}" class="btn btn-primary">
+                            <i class="fas fa-redo"></i> Verify Another Student
+                        </a>
+                        <a href="{{ url_for('reports') }}" class="btn btn-info ms-2">
+                            <i class="fas fa-chart-bar"></i> View Reports
+                        </a>
+                    </div>
+                {% else %}
+                    <!-- Verification Form -->
+                    <p class="text-muted mb-4">
+                        Upload an iris image to verify identity and mark attendance automatically.
+                    </p>
+
+                    <form method="POST" enctype="multipart/form-data" id="verificationForm">
+                        <div class="mb-4">
+                            <label for="iris_image" class="form-label">
+                                <i class="fas fa-eye"></i> Iris Image for Verification *
+                            </label>
+                            <input type="file" class="form-control" id="iris_image" name="iris_image" 
+                                   accept="image/*" required>
+                            <div class="form-text">
+                                Upload the same type of iris image used during enrollment for accurate verification.
+                            </div>
+                        </div>
+
+                        <!-- Image Preview -->
+                        <div class="mb-3" id="imagePreview" style="display: none;">
+                            <label class="form-label">Image Preview:</label>
+                            <div class="border rounded p-2">
+                                <img id="previewImg" src="" alt="Preview" class="img-fluid" style="max-height: 200px;">
+                            </div>
+                        </div>
+
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <strong>Note:</strong> Only enrolled students will be recognized. 
+                            Make sure to use the same device and similar lighting conditions as during enrollment.
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('index') }}" class="btn btn-secondary me-md-2">
+                                <i class="fas fa-arrow-left"></i> Back to Home
+                            </a>
+                            <button type="submit" class="btn btn-success" id="verifyBtn">
+                                <i class="fas fa-fingerprint"></i> Verify & Mark Attendance
+                            </button>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> Verification Process</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="text-center mb-3">
+                            <i class="fas fa-upload fa-2x text-primary"></i>
+                            <h6 class="mt-2">1. Upload Image</h6>
+                            <small>Select and upload your iris image</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center mb-3">
+                            <i class="fas fa-search fa-2x text-warning"></i>
+                            <h6 class="mt-2">2. Verification</h6>
+                            <small>System matches with enrolled templates</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center mb-3">
+                            <i class="fas fa-check fa-2x text-success"></i>
+                            <h6 class="mt-2">3. Attendance Marked</h6>
+                            <small>Automatic attendance logging</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Image preview functionality
+document.getElementById('iris_image').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    const preview = document.getElementById('imagePreview');
+    const previewImg = document.getElementById('previewImg');
+    
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            previewImg.src = e.target.result;
+            preview.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    } else {
+        preview.style.display = 'none';
+    }
+});
+
+// Form submission with loading state
+document.getElementById('verificationForm').addEventListener('submit', function(e) {
+    const verifyBtn = document.getElementById('verifyBtn');
+    verifyBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying...';
+    verifyBtn.disabled = true;
+});
+</script>
+{% endblock %}
